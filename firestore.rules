@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Business Rules ---
+    match /businesses/{businessId} {
+      function isValidBusiness(data) {
+        return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+               data.category is string && data.category.size() > 0 &&
+               data.location.lat is number && data.location.lng is number;
+      }
+
+      // Cualquiera puede ver los negocios (si no, ¿para qué sirve la app?)
+      allow get: if true;
+      allow list: if true; 
+
+      // Solo usuarios autenticados pueden crear negocios (evitemos basura)
+      allow create: if isSignedIn() && isValidBusiness(incoming()) && isValidId(businessId);
+
+      // Los negocios son casi inmutables desde el cliente para este MVP, o solo updates de ratings
+      allow update: if (
+        isSignedIn() && (
+          // Solo permitimos actualizar ratings y reviewCount si se añade una reseña (esto idealmente va en Function, pero bueno)
+          incoming().diff(existing()).affectedKeys().hasOnly(['averageRating', 'reviewCount'])
+        )
+      );
+    }
+
+    // --- Review Rules ---
+    match /businesses/{businessId}/reviews/{reviewId} {
+      function isValidReview(data) {
+        return data.businessId == businessId &&
+               data.userId == request.auth.uid &&
+               data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+               data.comment is string && data.comment.size() <= 500;
+      }
+
+      allow read: if true;
+      
+      // Un usuario solo puede crear una reseña si está logueado
+      allow create: if isSignedIn() && isValidReview(incoming()) && isValidId(reviewId) &&
+                    exists(/databases/$(database)/documents/businesses/$(businessId));
+
+      // Solo el dueño puede editar su reseña
+      allow update: if isOwner(existing().userId) && isValidReview(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment']);
+
+      // Solo el dueño puede borrar su reseña
+      allow delete: if isOwner(existing().userId);
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "CercaDeMí",
+  "description": "Encuentra y reseña comercios locales cerca de tu ubicación actual.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}

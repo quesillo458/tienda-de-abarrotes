@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "Business": {
+      "title": "Local Business",
+      "description": "Un comercio local cerca del usuario",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nombre del negocio" },
+        "description": { "type": "string", "description": "Breve descripción" },
+        "category": { "type": "string", "description": "Categoría (comida, hardware, etc.)" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          },
+          "required": ["lat", "lng"]
+        },
+        "address": { "type": "string", "description": "Dirección física" },
+        "averageRating": { "type": "number", "description": "Rating promedio (0-5)" },
+        "reviewCount": { "type": "number", "description": "Total de reseñas" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "location", "category"]
+    },
+    "Review": {
+      "title": "User Review",
+      "description": "Una reseña dejada por un usuario",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "rating": { "type": "number", "description": "Puntuación de 1 a 5" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "userId", "rating", "comment"]
+    }
+  },
+  "firestore": {
+    "/businesses/{businessId}": {
+      "schema": "Business",
+      "description": "Colección principal de comercios"
+    },
+    "/businesses/{businessId}/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Reseñas asociadas a un comercio específico"
+    }
+  }
+}
